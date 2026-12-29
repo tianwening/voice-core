@@ -1,0 +1,91 @@
+# Architecture and Boundaries
+
+Status: 2026-12-29 design baseline. This describes planned and already
+prototyped boundaries; it does not mean the crates have been moved here.
+
+## Product Shape
+
+Voice input is designed as **online-first with optional offline packs**:
+
+- Online voice needs only lightweight audio capture, transport, provider
+  protocol, and UI integration. Model weights stay on a server.
+- Offline voice is an explicitly downloaded optional capability. It is never
+  bundled into a main app package.
+- Both forms expose the same session semantics to the input method, but their
+  implementations remain independent behind that boundary.
+
+## Layers
+
+| Layer | Owns | Must not own |
+| --- | --- | --- |
+| Input method UI / platform adapter | voice button, push-to-talk, microphone permission, resampling, candidate display, commit/undo, focus and secure-field protection | ASR protocol, model loading, cloud credentials |
+| Online voice client | provider registration/selection, streaming transport, Opus/PCM encoding, retry/timeout, partial/final events | offline model runtime, input method state |
+| Online provider implementation | one provider's protocol, authentication, frame parsing and response decoding | keyboard internals, blocking the input path |
+| Offline voice core (`voice-offline` / `sherpa-core`) | model loading/cache, streaming and offline ASR, punctuation, voiceprint, speaker diarization, optional Chinese ITN | network, download, manifest/signature verification, settings, UI, data directory |
+| Offline runtime manager (consumer side) | runtime/model download, checksums, signature verification, atomic switch/rollback, prewarm policy | inference implementation |
+| Native binding (`voice-ffi`) | C ABI / JNI handle lifecycle, thread safety, event/error mapping | provider-specific policy, input method UI |
+
+## Offline Core Contract
+
+The current `sherpa-core` prototype in SayMint already follows this boundary:
+
+- `VoiceCore::with_itn_dir(...)` receives explicit resource locations; the
+  core does not read environment variables, data directories, or executable
+  siblings to locate models.
+- ASR session methods: prewarm, open, feed, finish, close, offline decode.
+- Punctuation, voiceprint embedding, speaker diarization, and ITN are separate
+  explicit calls. Applying ITN to text is the consumer's decision.
+- Model/session caches are owned by one core instance. Replacing model files
+  at the same path requires the adapter to recreate the instance.
+- The optional `itn` feature can be disabled to build an ASR-only library.
+- Serialization and IPC are not part of the core. Desktop stdio framing and
+  future JNI/C ABI adapters live outside the core crate.
+
+Hard rules:
+
+- No Tauri, SayMint application, RimeFlow, input method UI, or settings
+  dependencies.
+- No network, download, unpack, signature verification, or version comparison.
+- No global mutable model cache shared across unrelated instances unless a
+  future API explicitly defines lifecycle and invalidation.
+- Errors include actionable context but never include raw audio, recognized
+  text, credentials, or device identifiers.
+
+## Online Provider Contract
+
+The online side is intentionally separate from the offline core:
+
+- The platform adapter starts a session and sends 16 kHz mono PCM frames.
+- A provider returns session-scoped `Partial(text)`, `Final(text)`,
+  `Error(code, message)`, and `Closed` events.
+- The adapter applies session tokens/generation checks so stale results cannot
+  overwrite a new session or a different input field.
+- Provider capability metadata declares streaming partials, punctuation,
+  language, maximum duration, and whether authentication is required.
+- Cancellation and focus loss must invalidate in-flight work.
+
+The provider interface may become a small shared contract crate, but provider
+implementations may live in different repositories or be compiled optionally.
+
+## Transport and Packaging Boundaries
+
+- Offline desktop runtimes may be separate helper binaries so crashes or
+  memory spikes do not take down the input method or main app.
+- Android online mode should avoid bringing native inference libraries. An
+  offline-enabled Android build must package its JNI `.so` inside the APK/AAB
+  or a dynamic feature; Android 10+ cannot execute libraries downloaded into
+  writable app storage. Model weights, being data, may be downloaded later.
+- Runtime/model release signing and manifests stay in the consumer's release
+  tooling until a neutral shared release pipeline is explicitly agreed.
+- Model files are not source repositories. Keep one model manifest/latest
+  release channel, not per-consumer copies.
+
+## Current Incubation Status
+
+| Piece | Location | State |
+| --- | --- | --- |
+| Offline core | SayMint `crates/sherpa-core` (branch `codex/shared-voice-core`) | Extracted to a crate; not moved to this repo |
+| Desktop helper shell | SayMint `crates/sherpa-helper` | Thin IPC adapter; product-specific, not migrated |
+| Desktop IPC protocol | SayMint `crates/sherpa-proto` | Stays with desktop runtime integration |
+| Online providers | SayMint `crates/core` | Compatibility implementations; public separation not reviewed |
+| RimeFlow integration | RimeFlow `docs/voice-input-plan.md` | Phase 5 design only; no implementation |
