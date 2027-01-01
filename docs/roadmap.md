@@ -27,12 +27,13 @@ the core as a versioned artifact.
 - [x] Move the offline core into `crates/voice-offline` with provenance noted.
 - Keep `itn` optional and keep model paths explicit.
 - [x] Add Cargo workspace/tests and verify the migrated crate.
-- [ ] Publish the first immutable artifact tag and consumer pins.
+- [x] Publish the first immutable source tag (`v0.1.0`) and consumer pins
+  (SayMint helper and RimeFlow WAV probe).
 - Keep platform helper/UI/download logic in consumer repositories.
 
 Exit criteria:
 
-- At least two consumers build against the same pinned core artifact.
+- [x] At least two consumers build against the same pinned core artifact.
 - A model-file replacement/recreate-instance test and ITN-off build pass.
 - No SayMint/Tauri/UI dependency appears in the core dependency graph.
 

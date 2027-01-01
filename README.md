@@ -15,6 +15,13 @@ protocol remain in SayMint until RimeFlow's first integration validates the
 shared runtime boundary. Online provider implementations remain in SayMint
 until the first real RimeFlow integration makes that contract concrete.
 
+`v0.1.0` is published and pinned by both SayMint's helper and RimeFlow's
+development WAV probe. On macOS arm64, the RimeFlow probe verified X-ASR
+streaming partial output, offline final output, and session cancellation
+without opening a microphone or audio output. Production input-method
+integration, runtime download/update, and platform bindings are not
+implemented yet.
+
 ## Scope
 
 - Shared contracts for online voice providers and streaming session events.
