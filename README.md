@@ -24,6 +24,10 @@ consumers.
 
 SayMint consumes `v0.3.0` through thin compatibility crates. RimeFlow's WAV
 probe pins the same tag and spawns `voice-helper` through `voice-protocol`.
+Shared runtime and X-ASR model artifacts are published in the
+[`voice-artifacts`](https://github.com/tianwening/voice-core/releases/tag/voice-artifacts)
+release; consumers verify the signed manifests, archive signatures, and
+SHA-256 digests before installation.
 
 On macOS arm64, the RimeFlow probe verified X-ASR streaming partial output,
 offline final output, and session cancellation without opening a microphone or
