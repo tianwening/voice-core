@@ -85,7 +85,7 @@ implementations may live in different repositories or be compiled optionally.
 | Piece | Location | State |
 | --- | --- | --- |
 | Offline core | `voice-core` `crates/voice-offline` | `v0.1.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
-| Desktop helper shell | SayMint `crates/sherpa-helper` | Consumes `voice-offline v0.1.0`; tests, release build, self-check, and WAV protocol smoke pass |
-| Desktop IPC protocol | SayMint `crates/sherpa-proto` | Stays with desktop runtime integration |
+| Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
+| Desktop IPC protocol | `voice-core` `crates/voice-protocol` + SayMint `crates/sherpa-proto` compatibility facade | Shared frame format/client moved; API version remains 1 |
 | Online providers | SayMint `crates/core` | Compatibility implementations; public separation not reviewed |
 | RimeFlow integration | RimeFlow `packages/voice-poc` | Development WAV probe pins `v0.1.0`; partial/final/cancel verified on macOS arm64; input-method UI and runtime not implemented |

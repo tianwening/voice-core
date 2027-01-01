@@ -15,12 +15,15 @@ protocol remain in SayMint until RimeFlow's first integration validates the
 shared runtime boundary. Online provider implementations remain in SayMint
 until the first real RimeFlow integration makes that contract concrete.
 
-`v0.1.0` is published and pinned by both SayMint's helper and RimeFlow's
-development WAV probe. On macOS arm64, the RimeFlow probe verified X-ASR
-streaming partial output, offline final output, and session cancellation
-without opening a microphone or audio output. Production input-method
-integration, runtime download/update, and platform bindings are not
-implemented yet.
+`v0.1.0` was pinned by both SayMint's helper and RimeFlow's development WAV
+probe. `v0.2.0` adds the shared framed protocol (`voice-protocol`) and the
+resident `voice-helper` runtime (`voice-runtime`), so consumers no longer need
+to keep separate protocol or helper state-machine implementations.
+
+On macOS arm64, the RimeFlow probe verified X-ASR streaming partial output,
+offline final output, and session cancellation without opening a microphone or
+audio output. Production input-method UI, runtime/model download/update, and
+platform bindings are not implemented yet.
 
 ## Scope
 
@@ -46,9 +49,10 @@ Current and planned workspace layout:
 ```text
 crates/
   voice-offline/    # implemented: offline ASR, punctuation, voiceprint, diarization, ITN
+  voice-protocol/   # implemented: framed IPC types, process client, PCM helpers
+  voice-runtime/    # implemented: resident voice-helper process state machine
   voice-api/        # provider contracts, events, capability and error types
   voice-ffi/        # C ABI and JNI bindings
-  voice-runtime/    # optional desktop helper adapter, when needed
 ```
 
 Compatibility providers for specific consumer input-method endpoints should

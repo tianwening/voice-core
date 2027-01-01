@@ -1,0 +1,21 @@
+[package]
+name = "voice-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Resident helper runtime for the shared offline voice core"
+
+[lib]
+name = "voice_runtime"
+path = "src/lib.rs"
+
+[[bin]]
+name = "voice-helper"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+serde_json = "1"
+voice-offline = { path = "../voice-offline" }
+voice-protocol = { path = "../voice-protocol" }
