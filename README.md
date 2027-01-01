@@ -20,6 +20,9 @@ probe. `v0.2.0` adds the shared framed protocol (`voice-protocol`) and the
 resident `voice-helper` runtime (`voice-runtime`), so consumers no longer need
 to keep separate protocol or helper state-machine implementations.
 
+SayMint now consumes `v0.2.0` through thin compatibility crates, and the
+RimeFlow WAV probe spawns `voice-helper` through `voice-protocol`.
+
 On macOS arm64, the RimeFlow probe verified X-ASR streaming partial output,
 offline final output, and session cancellation without opening a microphone or
 audio output. Production input-method UI, runtime/model download/update, and
