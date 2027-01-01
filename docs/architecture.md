@@ -91,7 +91,7 @@ implementations may live in different repositories or be compiled optionally.
 | Piece | Location | State |
 | --- | --- | --- |
 | Offline core | `voice-core` `crates/voice-offline` | `v0.4.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
-| Distribution contracts | `voice-core` `crates/voice-distribution` | `v0.3.0`; runtime/model manifests, model descriptors, checksums, and archive-path validation implemented |
+| Distribution contracts | `voice-core` `crates/voice-distribution` | `v0.4.0`; runtime/model manifests, model descriptors, checksums, and archive-path validation implemented |
 | Transcript post-processing | `voice-core` `crates/voice-text` | `v0.4.0`; pure cleanup plus ordered punctuation/polish pipeline with failure fallback; concrete models stay separate |
 | Online provider contract | `voice-core` `crates/voice-api` | `v0.4.0`; provider/session traits, event types, stable errors, and `SessionGuard` implemented; no network transport yet |
 | Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine, idle lifecycle, Qwen3 capability, and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
