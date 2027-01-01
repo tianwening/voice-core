@@ -17,20 +17,27 @@ until the first real RimeFlow integration makes that contract concrete.
 
 `v0.1.0` was pinned by both SayMint's helper and RimeFlow's development WAV
 probe. `v0.2.0` adds the shared framed protocol (`voice-protocol`) and the
-resident `voice-helper` runtime (`voice-runtime`), so consumers no longer need
-to keep separate protocol or helper state-machine implementations.
+resident `voice-helper` runtime (`voice-runtime`). `v0.3.0` adds
+`voice-distribution` for manifest, integrity, archive-path, and model
+descriptor contracts, plus `voice-text` for pure transcript cleanup shared by
+consumers.
 
-SayMint now consumes `v0.2.0` through thin compatibility crates, and the
-RimeFlow WAV probe spawns `voice-helper` through `voice-protocol`.
+SayMint consumes `v0.3.0` through thin compatibility crates. RimeFlow's WAV
+probe pins the same tag and spawns `voice-helper` through `voice-protocol`.
 
 On macOS arm64, the RimeFlow probe verified X-ASR streaming partial output,
 offline final output, and session cancellation without opening a microphone or
-audio output. Production input-method UI, runtime/model download/update, and
-platform bindings are not implemented yet.
+audio output. The RimeFlow macOS client adds a disabled-by-default voice
+setting, signed runtime/model download and rollback, push-to-talk HUD/controller,
+and an out-of-process helper pipeline. Its package manager and WAV pipeline
+were validated without a real microphone; Windows/Android adapters and
+platform release packaging remain unverified.
 
 ## Scope
 
 - Shared contracts for online voice providers and streaming session events.
+- Shared runtime/model manifest, integrity, model-descriptor, and transcript
+  cleanup contracts used by distribution adapters.
 - Optional offline voice core: ASR, punctuation, voiceprint, speaker
   diarization, and Chinese ITN.
 - Versioned C ABI / JNI bindings and runtime artifact conventions.
@@ -51,9 +58,11 @@ Current and planned workspace layout:
 
 ```text
 crates/
+  voice-distribution/ # implemented: manifest, integrity, archive-path, model contracts
   voice-offline/    # implemented: offline ASR, punctuation, voiceprint, diarization, ITN
   voice-protocol/   # implemented: framed IPC types, process client, PCM helpers
   voice-runtime/    # implemented: resident voice-helper process state machine
+  voice-text/       # implemented: pure transcript cleanup, no ASR or AI polish
   voice-api/        # provider contracts, events, capability and error types
   voice-ffi/        # C ABI and JNI bindings
 ```

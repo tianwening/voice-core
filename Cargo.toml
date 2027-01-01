@@ -1,9 +1,15 @@
 [workspace]
 resolver = "2"
-members = ["crates/voice-offline", "crates/voice-protocol", "crates/voice-runtime"]
+members = [
+    "crates/voice-distribution",
+    "crates/voice-offline",
+    "crates/voice-protocol",
+    "crates/voice-runtime",
+    "crates/voice-text",
+]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/tianwening/voice-core"

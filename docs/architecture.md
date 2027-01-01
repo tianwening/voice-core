@@ -1,7 +1,8 @@
 # Architecture and Boundaries
 
-Status: 2026-12-29 design baseline. This describes planned and already
-prototyped boundaries; it does not mean the crates have been moved here.
+Status: 2027-01-01 implementation baseline. The offline core, protocol,
+runtime, distribution contracts, and transcript cleanup are implemented here;
+platform adapters remain in consumer repositories.
 
 ## Product Shape
 
@@ -21,7 +22,9 @@ Voice input is designed as **online-first with optional offline packs**:
 | Input method UI / platform adapter | voice button, push-to-talk, microphone permission, resampling, candidate display, commit/undo, focus and secure-field protection | ASR protocol, model loading, cloud credentials |
 | Online voice client | provider registration/selection, streaming transport, Opus/PCM encoding, retry/timeout, partial/final events | offline model runtime, input method state |
 | Online provider implementation | one provider's protocol, authentication, frame parsing and response decoding | keyboard internals, blocking the input path |
+| Distribution contracts (`voice-distribution`) | manifest shapes, schema/API checks, model descriptors, SHA-256 and archive-path validation | network, signing, installation, UI, platform policy |
 | Offline voice core (`voice-offline` / `sherpa-core`) | model loading/cache, streaming and offline ASR, punctuation, voiceprint, speaker diarization, optional Chinese ITN | network, download, manifest/signature verification, settings, UI, data directory |
+| Transcript cleanup (`voice-text`) | stripping model control tags and normalizing mixed CJK/Latin spacing | punctuation inference, AI polishing, input method state |
 | Offline runtime manager (consumer side) | runtime/model download, checksums, signature verification, atomic switch/rollback, prewarm policy | inference implementation |
 | Native binding (`voice-ffi`) | C ABI / JNI handle lifecycle, thread safety, event/error mapping | provider-specific policy, input method UI |
 
@@ -84,8 +87,10 @@ implementations may live in different repositories or be compiled optionally.
 
 | Piece | Location | State |
 | --- | --- | --- |
-| Offline core | `voice-core` `crates/voice-offline` | `v0.1.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
+| Offline core | `voice-core` `crates/voice-offline` | `v0.3.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
+| Distribution contracts | `voice-core` `crates/voice-distribution` | `v0.3.0`; runtime/model manifests, model descriptors, checksums, and archive-path validation implemented |
+| Transcript cleanup | `voice-core` `crates/voice-text` | `v0.3.0`; pure cleanup shared by consumers; punctuation and AI polish stay separate stages |
 | Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
 | Desktop IPC protocol | `voice-core` `crates/voice-protocol` + SayMint `crates/sherpa-proto` compatibility facade | Shared frame format/client moved; API version remains 1 |
 | Online providers | SayMint `crates/core` | Compatibility implementations; public separation not reviewed |
-| RimeFlow integration | RimeFlow `packages/voice-poc` | Development WAV probe pins `voice-protocol v0.2.0` and spawns `voice-helper`; partial/final/cancel verified on macOS arm64; input-method UI, mic, and pack download not implemented |
+| RimeFlow integration | RimeFlow `packages/voice-poc` + macOS client | WAV probe and macOS Debug pipeline verified on arm64 without opening a microphone; signed synthetic package install/uninstall and real model-manifest signature verified; real microphone, Windows, and Android integration remain unverified |
