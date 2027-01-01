@@ -10,19 +10,21 @@ method itself.
 
 Public shared library repository. On 2027-01-01 the offline inference core
 previously incubated as SayMint's `crates/sherpa-core` was migrated into
-[`crates/voice-offline`](crates/voice-offline). The desktop helper and IPC
-protocol remain in SayMint until RimeFlow's first integration validates the
-shared runtime boundary. Online provider implementations remain in SayMint
-until the first real RimeFlow integration makes that contract concrete.
+[`crates/voice-offline`](crates/voice-offline), followed by the desktop helper
+and framed IPC protocol. Online provider implementations remain in consumer
+repositories until a concrete transport is integrated.
 
 `v0.1.0` was pinned by both SayMint's helper and RimeFlow's development WAV
 probe. `v0.2.0` adds the shared framed protocol (`voice-protocol`) and the
 resident `voice-helper` runtime (`voice-runtime`). `v0.3.0` adds
 `voice-distribution` for manifest, integrity, archive-path, and model
 descriptor contracts, plus `voice-text` for pure transcript cleanup shared by
-consumers.
+consumers. `v0.4.0` adds the `voice-api` online provider contract and session
+event guard, ordered transcript post-processing in `voice-text`, helper idle
+lifecycle tracking, Qwen3 offline capability reporting, and a release artifact
+preflight verifier.
 
-SayMint consumes `v0.3.0` through thin compatibility crates. RimeFlow's WAV
+SayMint consumes `v0.4.0` through thin compatibility crates. RimeFlow's WAV
 probe pins the same tag and spawns `voice-helper` through `voice-protocol`.
 Shared runtime and X-ASR model artifacts are published in the
 [`voice-artifacts`](https://github.com/tianwening/voice-core/releases/tag/voice-artifacts)
@@ -62,12 +64,12 @@ Current and planned workspace layout:
 
 ```text
 crates/
+  voice-api/         # implemented: online provider contract and session event guard
   voice-distribution/ # implemented: manifest, integrity, archive-path, model contracts
-  voice-offline/    # implemented: offline ASR, punctuation, voiceprint, diarization, ITN
-  voice-protocol/   # implemented: framed IPC types, process client, PCM helpers
-  voice-runtime/    # implemented: resident voice-helper process state machine
-  voice-text/       # implemented: pure transcript cleanup, no ASR or AI polish
-  voice-api/        # provider contracts, events, capability and error types
+  voice-offline/     # implemented: offline ASR, punctuation, voiceprint, diarization, ITN
+  voice-protocol/    # implemented: framed IPC types, process client, PCM helpers
+  voice-runtime/     # implemented: resident voice-helper process state machine
+  voice-text/        # implemented: transcript cleanup and ordered post-processing
   voice-ffi/        # C ABI and JNI bindings
 ```
 

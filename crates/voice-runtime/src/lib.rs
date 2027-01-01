@@ -37,6 +37,7 @@ fn capabilities() -> Vec<String> {
     let mut capabilities = vec![
         "asr.online".to_string(),
         "asr.offline".to_string(),
+        "asr.offline.qwen3".to_string(),
         "punct".to_string(),
         "punct.prewarm".to_string(),
         "voiceprint".to_string(),
@@ -372,6 +373,7 @@ mod tests {
         assert!(!exit);
         match ok_response {
             Response::Handshake { capabilities, .. } => {
+                assert!(capabilities.iter().any(|item| item == "asr.offline.qwen3"));
                 assert!(capabilities.iter().any(|item| item == "itn"));
                 assert!(capabilities.iter().any(|item| item == "itn.prewarm"));
             }

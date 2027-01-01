@@ -41,6 +41,9 @@ Exit criteria:
 
 - Publish the thin `voice-api` provider/session contract and conformance
   fixtures.
+- [x] Add `crates/voice-api` with provider/session traits, capability and error
+  types, event ordering, and `SessionGuard`; unit tests cover stale sessions,
+  cancellation, duplicate finals, and error classification.
 - Keep formal API/relay providers and compatibility providers separate.
 - Feature-gate optional providers so consumers can build only what they ship.
 

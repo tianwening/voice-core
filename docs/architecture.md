@@ -1,8 +1,9 @@
 # Architecture and Boundaries
 
-Status: 2027-01-01 implementation baseline. The offline core, protocol,
-runtime, distribution contracts, and transcript cleanup are implemented here;
-platform adapters remain in consumer repositories.
+Status: 2027-01-02 implementation baseline. The offline core, protocol,
+runtime, distribution contracts, online provider contract, transcript cleanup,
+and ordered post-processing are implemented here; platform adapters and
+concrete online transports remain in consumer repositories.
 
 ## Product Shape
 
@@ -22,15 +23,16 @@ Voice input is designed as **online-first with optional offline packs**:
 | Input method UI / platform adapter | voice button, push-to-talk, microphone permission, resampling, candidate display, commit/undo, focus and secure-field protection | ASR protocol, model loading, cloud credentials |
 | Online voice client | provider registration/selection, streaming transport, Opus/PCM encoding, retry/timeout, partial/final events | offline model runtime, input method state |
 | Online provider implementation | one provider's protocol, authentication, frame parsing and response decoding | keyboard internals, blocking the input path |
+| Online provider contract (`voice-api`) | provider/session traits, capability and error types, event ordering, session event guard | network transport, provider credentials, keyboard state |
 | Distribution contracts (`voice-distribution`) | manifest shapes, schema/API checks, model descriptors, SHA-256 and archive-path validation | network, signing, installation, UI, platform policy |
 | Offline voice core (`voice-offline` / `sherpa-core`) | model loading/cache, streaming and offline ASR, punctuation, voiceprint, speaker diarization, optional Chinese ITN | network, download, manifest/signature verification, settings, UI, data directory |
-| Transcript cleanup (`voice-text`) | stripping model control tags and normalizing mixed CJK/Latin spacing | punctuation inference, AI polishing, input method state |
+| Transcript post-processing (`voice-text`) | stripping model control tags, normalizing mixed CJK/Latin spacing, and ordering optional punctuation/polish stages with fallback | concrete punctuation/AI models, network policy, input method state |
 | Offline runtime manager (consumer side) | runtime/model download, checksums, signature verification, atomic switch/rollback, prewarm policy | inference implementation |
 | Native binding (`voice-ffi`) | C ABI / JNI handle lifecycle, thread safety, event/error mapping | provider-specific policy, input method UI |
 
 ## Offline Core Contract
 
-The current `sherpa-core` prototype in SayMint already follows this boundary:
+The migrated `voice-offline` crate follows this boundary:
 
 - `VoiceCore::with_itn_dir(...)` receives explicit resource locations; the
   core does not read environment variables, data directories, or executable
@@ -67,7 +69,8 @@ The online side is intentionally separate from the offline core:
   language, maximum duration, and whether authentication is required.
 - Cancellation and focus loss must invalidate in-flight work.
 
-The provider interface may become a small shared contract crate, but provider
+`voice-api` defines `VoiceProvider`, `ProviderSession`, `ProviderEvent`,
+capabilities, stable error codes, and `SessionGuard`. Concrete provider
 implementations may live in different repositories or be compiled optionally.
 
 ## Transport and Packaging Boundaries
@@ -87,10 +90,11 @@ implementations may live in different repositories or be compiled optionally.
 
 | Piece | Location | State |
 | --- | --- | --- |
-| Offline core | `voice-core` `crates/voice-offline` | `v0.3.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
+| Offline core | `voice-core` `crates/voice-offline` | `v0.4.0`; migrated from SayMint `crates/sherpa-core`; workspace tests and ITN-off build pass |
 | Distribution contracts | `voice-core` `crates/voice-distribution` | `v0.3.0`; runtime/model manifests, model descriptors, checksums, and archive-path validation implemented |
-| Transcript cleanup | `voice-core` `crates/voice-text` | `v0.3.0`; pure cleanup shared by consumers; punctuation and AI polish stay separate stages |
-| Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
+| Transcript post-processing | `voice-core` `crates/voice-text` | `v0.4.0`; pure cleanup plus ordered punctuation/polish pipeline with failure fallback; concrete models stay separate |
+| Online provider contract | `voice-core` `crates/voice-api` | `v0.4.0`; provider/session traits, event types, stable errors, and `SessionGuard` implemented; no network transport yet |
+| Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine, idle lifecycle, Qwen3 capability, and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
 | Desktop IPC protocol | `voice-core` `crates/voice-protocol` + SayMint `crates/sherpa-proto` compatibility facade | Shared frame format/client moved; API version remains 1 |
-| Online providers | SayMint `crates/core` | Compatibility implementations; public separation not reviewed |
+| Online providers | SayMint `crates/core` | Compatibility implementations remain consumer-owned; public separation not reviewed |
 | RimeFlow integration | RimeFlow `packages/voice-poc` + macOS client | WAV probe and macOS Debug pipeline verified on arm64 without opening a microphone; signed synthetic package install/uninstall and real model-manifest signature verified; real microphone, Windows, and Android integration remain unverified |

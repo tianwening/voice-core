@@ -180,9 +180,136 @@ pub fn clean_transcript(text: &str) -> String {
     normalize_tech_terms(&tidied)
 }
 
+/// One optional post-ASR stage such as punctuation restoration or AI polishing.
+pub trait TextTransform {
+    fn name(&self) -> &'static str;
+    fn transform(&self, text: &str) -> Result<String, String>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StageFailure {
+    pub stage: &'static str,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PostProcessResult {
+    pub text: String,
+    pub applied_stages: Vec<&'static str>,
+    pub failures: Vec<StageFailure>,
+}
+
+/// Ordered text post-processing: cleanup, optional punctuation, optional polish.
+///
+/// Cleanup always runs first. A failing or empty optional stage preserves the
+/// previous text and records the failure without blocking later stages.
+pub struct PostProcessPipeline<'a> {
+    punctuation: Option<&'a dyn TextTransform>,
+    polish: Option<&'a dyn TextTransform>,
+}
+
+impl<'a> Default for PostProcessPipeline<'a> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<'a> PostProcessPipeline<'a> {
+    pub fn new() -> Self {
+        Self {
+            punctuation: None,
+            polish: None,
+        }
+    }
+
+    pub fn with_punctuation(mut self, stage: &'a dyn TextTransform) -> Self {
+        self.punctuation = Some(stage);
+        self
+    }
+
+    pub fn with_polish(mut self, stage: &'a dyn TextTransform) -> Self {
+        self.polish = Some(stage);
+        self
+    }
+
+    pub fn run(&self, raw: &str) -> PostProcessResult {
+        let mut text = clean_transcript(raw);
+        let mut applied_stages = Vec::new();
+        let mut failures = Vec::new();
+        if text.is_empty() {
+            return PostProcessResult {
+                text,
+                applied_stages,
+                failures,
+            };
+        }
+        for stage in [self.punctuation, self.polish].into_iter().flatten() {
+            match stage.transform(&text) {
+                Ok(next) if !next.trim().is_empty() => {
+                    text = next;
+                    applied_stages.push(stage.name());
+                }
+                Ok(_) => failures.push(StageFailure {
+                    stage: stage.name(),
+                    message: "stage returned empty text".to_string(),
+                }),
+                Err(message) => failures.push(StageFailure {
+                    stage: stage.name(),
+                    message,
+                }),
+            }
+        }
+        PostProcessResult {
+            text,
+            applied_stages,
+            failures,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+
+    struct MockStage {
+        name: &'static str,
+        calls: RefCell<Vec<String>>,
+        result: Result<String, String>,
+    }
+
+    impl MockStage {
+        fn returns(name: &'static str, output: &str) -> Self {
+            Self {
+                name,
+                calls: RefCell::new(Vec::new()),
+                result: Ok(output.to_string()),
+            }
+        }
+
+        fn fails(name: &'static str, message: &str) -> Self {
+            Self {
+                name,
+                calls: RefCell::new(Vec::new()),
+                result: Err(message.to_string()),
+            }
+        }
+
+        fn calls(&self) -> Vec<String> {
+            self.calls.borrow().clone()
+        }
+    }
+
+    impl TextTransform for MockStage {
+        fn name(&self) -> &'static str {
+            self.name
+        }
+
+        fn transform(&self, text: &str) -> Result<String, String> {
+            self.calls.borrow_mut().push(text.to_string());
+            self.result.clone()
+        }
+    }
 
     #[test]
     fn removes_control_tags_and_tidies_chinese_spacing() {
@@ -207,5 +334,51 @@ mod tests {
             "打开 GitHub 上的 JSON 文件"
         );
         assert_eq!(clean_transcript("github json"), "github json");
+    }
+
+    #[test]
+    fn runs_cleanup_punctuation_and_polish_in_order() {
+        let punctuation = MockStage::returns("punctuation", "<zh>你好， 世界。");
+        let polish = MockStage::returns("polish", "你好，世界！");
+        let result = PostProcessPipeline::new()
+            .with_punctuation(&punctuation)
+            .with_polish(&polish)
+            .run("<zh>你好， 世界 </zh>");
+        assert_eq!(result.text, "你好，世界！");
+        assert_eq!(result.applied_stages, ["punctuation", "polish"]);
+        assert!(result.failures.is_empty());
+        assert_eq!(punctuation.calls(), ["你好，世界"]);
+        assert_eq!(polish.calls(), ["<zh>你好， 世界。"]);
+    }
+
+    #[test]
+    fn failing_or_empty_stage_preserves_previous_text() {
+        let punctuation = MockStage::fails("punctuation", "model unavailable");
+        let polish = MockStage::returns("polish", "   ");
+        let result = PostProcessPipeline::new()
+            .with_punctuation(&punctuation)
+            .with_polish(&polish)
+            .run("打开 Github 上的 json 文件");
+        assert_eq!(result.text, "打开 GitHub 上的 JSON 文件");
+        assert!(result.applied_stages.is_empty());
+        assert_eq!(result.failures.len(), 2);
+        assert_eq!(result.failures[0].stage, "punctuation");
+        assert_eq!(result.failures[0].message, "model unavailable");
+        assert_eq!(result.failures[1].stage, "polish");
+    }
+
+    #[test]
+    fn optional_stages_can_be_disabled_and_empty_input_is_not_forwarded() {
+        let punctuation = MockStage::returns("punctuation", "不应调用");
+        let plain = PostProcessPipeline::new().run("<zh>  打开 Github </zh>");
+        assert_eq!(plain.text, "打开 GitHub");
+        assert!(plain.applied_stages.is_empty());
+        assert!(plain.failures.is_empty());
+
+        let empty = PostProcessPipeline::new()
+            .with_punctuation(&punctuation)
+            .run("<zh>   </zh>");
+        assert_eq!(empty.text, "");
+        assert!(punctuation.calls().is_empty());
     }
 }

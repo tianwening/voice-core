@@ -1,6 +1,7 @@
 # Online Providers
 
-Status: design reference. No online provider code has been moved into this
+Status: the provider contract is implemented in `crates/voice-api`; no network
+transport or concrete provider implementation has been moved into this
 repository.
 
 ## Why Online First
@@ -16,6 +17,19 @@ target. The expected order of magnitude is small relative to an offline
 runtime plus model pack, but this document does not promise a byte count.
 
 ## Provider Interface
+
+The Rust contract lives in `crates/voice-api`:
+
+- `VoiceProvider` exposes capabilities and starts a `ProviderSession` with an
+  `EventSink`.
+- `ProviderSession` accepts `&[f32]` PCM, requests finish, or cancels.
+- `ProviderEvent` carries `Partial`, `Final`, `Error`, and `Closed` events with
+  a session identifier.
+- `SessionGuard` accepts only the active session id, rejects events after
+  final/cancel/close, and prevents a late result from committing to a new
+  input target.
+- `ProviderErrorCode` provides stable local codes and retry classification;
+  raw provider protocol responses stay inside the adapter.
 
 All providers should expose the same high-level streaming lifecycle:
 

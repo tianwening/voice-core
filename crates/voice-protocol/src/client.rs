@@ -7,6 +7,9 @@ use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+const HELPER_IDLE_TIMEOUT_SECS: u64 = 600;
 
 pub struct HelperProcess {
     path: PathBuf,
@@ -14,6 +17,8 @@ pub struct HelperProcess {
     stdin: BufWriter<ChildStdin>,
     stdout: BufReader<ChildStdout>,
     next_id: u64,
+    active_sessions: usize,
+    last_activity: Instant,
     capabilities: Vec<String>,
     #[cfg(target_os = "windows")]
     _job: Option<JobHandle>,
@@ -120,6 +125,8 @@ impl HelperProcess {
             stdin,
             stdout,
             next_id: 1,
+            active_sessions: 0,
+            last_activity: Instant::now(),
             capabilities: Vec::new(),
             #[cfg(target_os = "windows")]
             _job: job,
@@ -155,6 +162,11 @@ impl HelperProcess {
     }
 
     pub fn send(&mut self, request: Request, payload: &[u8]) -> Result<Response> {
+        let session_delta = match &request {
+            Request::AsrOnlineOpen { .. } => 1,
+            Request::AsrOnlineFinish { .. } | Request::AsrOnlineClose { .. } => -1,
+            _ => 0,
+        };
         let request_id = self.next_id;
         self.next_id += 1;
         let envelope = FrameEnvelope {
@@ -173,13 +185,38 @@ impl HelperProcess {
                 reply.id
             );
         }
+        self.last_activity = Instant::now();
+        self.active_sessions = apply_session_delta(
+            self.active_sessions,
+            session_delta,
+            !matches!(&reply.body, Response::Error { .. }),
+        );
         Ok(reply.body)
+    }
+}
+
+fn apply_session_delta(active: usize, delta: i8, success: bool) -> usize {
+    if !success || delta == 0 {
+        return active;
+    }
+    if delta > 0 {
+        active.saturating_add(1)
+    } else {
+        active.saturating_sub(1)
     }
 }
 
 fn helper_command(path: &Path) -> Command {
     let mut command = Command::new(path);
-    command.arg("--idle-timeout-secs").arg("0");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+        .arg("--idle-timeout-secs")
+        .arg(HELPER_IDLE_TIMEOUT_SECS.to_string());
     command
 }
 
@@ -234,6 +271,30 @@ pub fn reset_helper() {
     let slot = HELPER.get_or_init(|| Mutex::new(None));
     let mut guard = slot.lock().unwrap_or_else(|err| err.into_inner());
     *guard = None;
+}
+
+pub fn helper_last_activity() -> Option<Instant> {
+    let slot = HELPER.get_or_init(|| Mutex::new(None));
+    let mut guard = slot.lock().unwrap_or_else(|err| err.into_inner());
+    guard
+        .as_mut()
+        .and_then(|helper| helper.is_alive().then_some(helper.last_activity))
+}
+
+pub fn reset_helper_if_idle_when(min_idle: Duration, should_reset: impl FnOnce() -> bool) -> bool {
+    let slot = HELPER.get_or_init(|| Mutex::new(None));
+    let mut guard = slot.lock().unwrap_or_else(|err| err.into_inner());
+    if guard.as_mut().is_some_and(|helper| {
+        helper.is_alive()
+            && (helper.active_sessions > 0 || helper.last_activity.elapsed() < min_idle)
+    }) {
+        return false;
+    }
+    if !should_reset() {
+        return false;
+    }
+    *guard = None;
+    true
 }
 
 pub fn helper_path_from_env() -> Option<PathBuf> {
@@ -394,12 +455,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn helper_runs_without_idle_exit() {
+    fn helper_uses_bounded_idle_timeout() {
         let command = helper_command(Path::new("voice-helper"));
         let args: Vec<_> = command
             .get_args()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect();
-        assert_eq!(args, ["--idle-timeout-secs", "0"]);
+        assert_eq!(args, ["--idle-timeout-secs", "600"]);
+    }
+
+    #[test]
+    fn session_count_tracks_open_finish_close_and_errors() {
+        assert_eq!(apply_session_delta(0, 1, true), 1);
+        assert_eq!(apply_session_delta(1, 1, true), 2);
+        assert_eq!(apply_session_delta(1, -1, true), 0);
+        assert_eq!(apply_session_delta(0, -1, true), 0);
+        assert_eq!(apply_session_delta(0, 1, false), 0);
+        assert_eq!(apply_session_delta(1, -1, false), 1);
     }
 }
