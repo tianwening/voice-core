@@ -1,0 +1,16 @@
+[package]
+name = "voice-offline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Shared offline speech inference core for voice-core consumers"
+
+[dependencies]
+anyhow = "1"
+sherpa-onnx = "=2.0.4"
+wetext-rs = { version = "=0.1.2", optional = true }
+
+[features]
+default = ["itn"]
+itn = ["dep:wetext-rs"]

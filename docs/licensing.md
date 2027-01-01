@@ -1,24 +1,26 @@
 # Licensing
 
-Status: **decision pending**. This repository is private and no public license
-has been granted yet. Do not copy or redistribute its contents outside the
-authorized projects until a license is selected and recorded here.
+Status: **Apache-2.0 selected for original voice-core code** (2027-01-01).
+The root `LICENSE` and `THIRD_PARTY_NOTICES.md` cover the migrated
+`voice-offline` source and its bundled WeText FST files. Model weights remain
+separately licensed release assets and are not stored in this repository.
 
 ## Current Facts
 
-- SayMint's repository currently has no LICENSE file; default copyright rules
-  apply to its original code.
+- SayMint's repository currently has no LICENSE file; its original code keeps
+  its existing ownership terms. The user authorized migrating the offline
+  inference core into this Apache-2.0 repository.
 - RimeFlow's main repository is Apache-2.0; its client forks retain their
   upstream licenses, including GPL-3.0 for Trime.
 - The offline core depends on `sherpa-onnx` and `wetext-rs` (Apache-2.0); the
   model/runtime assets have their own upstream licenses and notices that must
   be reproduced in distributions.
 
-## Recommended Direction
+## Selected Direction
 
-If this repository is eventually made public, use Apache-2.0 for original
-`voice-core` code, matching the upstream dependencies and RimeFlow's main
-repository. Before making that decision:
+Apache-2.0 is used for original `voice-core` code, matching the upstream
+dependencies and RimeFlow's main repository. Before publishing future code or
+artifacts:
 
 1. Confirm ownership of code migrated from SayMint and any contributor
    copyright.
@@ -43,8 +45,9 @@ treated separately from the core:
 
 ## Checklist Before Publishing
 
-- [ ] License selected and root `LICENSE` added.
-- [ ] Third-party notices and model licenses collected.
-- [ ] No secrets, device identities, audio, or user data in history.
+- [x] License selected and root `LICENSE` added.
+- [x] `voice-offline` third-party notices and WeText asset licenses collected.
+- [ ] Model release licenses and notices collected for each model pack.
+- [x] No secrets, device identities, audio, or user data in the migrated source.
 - [ ] Compatibility provider code separated and reviewed.
 - [ ] Consumer lock files reference immutable artifacts and correct notices.

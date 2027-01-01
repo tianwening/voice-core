@@ -84,7 +84,7 @@ implementations may live in different repositories or be compiled optionally.
 
 | Piece | Location | State |
 | --- | --- | --- |
-| Offline core | SayMint `crates/sherpa-core` (branch `codex/shared-voice-core`) | Extracted to a crate; not moved to this repo |
+| Offline core | `voice-core` `crates/voice-offline` | Migrated from SayMint `crates/sherpa-core` on 2027-01-01; workspace tests pass |
 | Desktop helper shell | SayMint `crates/sherpa-helper` | Thin IPC adapter; product-specific, not migrated |
 | Desktop IPC protocol | SayMint `crates/sherpa-proto` | Stays with desktop runtime integration |
 | Online providers | SayMint `crates/core` | Compatibility implementations; public separation not reviewed |

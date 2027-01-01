@@ -19,15 +19,15 @@ Exit criteria:
 - RimeFlow Phase 5a has a concrete online-only spike platform and success
   criteria.
 
-## Stage 1: Offline Core Migration
+## Stage 1: Offline Core Migration (in progress)
 
 Trigger: RimeFlow starts Phase 5 offline work, or a second real consumer needs
 the core as a versioned artifact.
 
-- Move `saymint-sherpa-core` into `crates/voice-offline` with its history
-  preserved or re-created with a clear provenance note.
+- [x] Move the offline core into `crates/voice-offline` with provenance noted.
 - Keep `itn` optional and keep model paths explicit.
-- Add Cargo workspace/tests and publish the first immutable artifact tag.
+- [x] Add Cargo workspace/tests and verify the migrated crate.
+- [ ] Publish the first immutable artifact tag and consumer pins.
 - Keep platform helper/UI/download logic in consumer repositories.
 
 Exit criteria:

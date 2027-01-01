@@ -8,11 +8,12 @@ method itself.
 
 ## Status
 
-Private incubation, docs-first. No source code has been migrated here yet.
-The offline core currently incubates in the SayMint repository as
-`crates/sherpa-core`; online provider implementations remain in SayMint until
-the first real RimeFlow integration or another second consumer makes the
-contract concrete.
+Public shared library repository. On 2027-01-01 the offline inference core
+previously incubated as SayMint's `crates/sherpa-core` was migrated into
+[`crates/voice-offline`](crates/voice-offline). The desktop helper and IPC
+protocol remain in SayMint until RimeFlow's first integration validates the
+shared runtime boundary. Online provider implementations remain in SayMint
+until the first real RimeFlow integration makes that contract concrete.
 
 ## Scope
 
@@ -31,14 +32,14 @@ Not in scope:
 - Publishing reverse-engineered consumer provider credentials or private
   protocol implementations in a public repository.
 
-## Planned Layout
+## Layout
 
-This is a target layout, not an existing workspace:
+Current and planned workspace layout:
 
 ```text
 crates/
+  voice-offline/    # implemented: offline ASR, punctuation, voiceprint, diarization, ITN
   voice-api/        # provider contracts, events, capability and error types
-  voice-offline/    # migrated sherpa-core implementation
   voice-ffi/        # C ABI and JNI bindings
   voice-runtime/    # optional desktop helper adapter, when needed
 ```
@@ -68,7 +69,7 @@ unversioned source paths from this repository or from each other.
 
 ## License
 
-This is currently a private incubation repository. No public license has been
-granted yet; see [docs/licensing.md](docs/licensing.md). A license and
-third-party notices must be finalized before the repository or its artifacts
-are made public.
+Original `voice-core` source is licensed under Apache-2.0. See
+[`LICENSE`](LICENSE), [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), and
+[docs/licensing.md](docs/licensing.md). Model weights and runtime artifacts
+have their own licenses and are not stored in this repository.
