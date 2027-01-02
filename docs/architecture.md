@@ -96,5 +96,5 @@ implementations may live in different repositories or be compiled optionally.
 | Online provider contract | `voice-core` `crates/voice-api` | `v0.4.0`; provider/session traits, event types, stable errors, and `SessionGuard` implemented; no network transport yet |
 | Desktop helper shell | `voice-core` `crates/voice-runtime` + SayMint `crates/sherpa-helper` thin wrapper | Shared helper state machine, idle lifecycle, Qwen3 capability, and `voice-helper` binary implemented; SayMint keeps its runtime artifact filename through a thin wrapper |
 | Desktop IPC protocol | `voice-core` `crates/voice-protocol` + SayMint `crates/sherpa-proto` compatibility facade | Shared frame format/client moved; API version remains 1 |
-| Online providers | SayMint `crates/core` | Compatibility implementations remain consumer-owned; public separation not reviewed |
+| Online providers | Separate private repository (outside `voice-core`) | Kept outside this public repository; `voice-core` exposes only the `voice-api` contract |
 | RimeFlow integration | RimeFlow `packages/voice-poc` + macOS client | WAV probe and macOS Debug pipeline verified on arm64 without opening a microphone; signed synthetic package install/uninstall and real model-manifest signature verified; real microphone, Windows, and Android integration remain unverified |

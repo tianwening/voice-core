@@ -62,32 +62,26 @@ Rules:
 
 ## Two Kinds of Providers
 
-### Compatibility providers
+### Optional or private providers
 
-SayMint currently has direct client implementations for several consumer
-input-method services (including Doubao, WeType, Qwen, Baidu, and iFlytek-style
-protocols). From a user's perspective they often need no API key: the client
-registers a device identity or uses an application-level identifier/signature
-embedded in the code.
+Non-public or consumer-specific online provider implementations are maintained
+outside this public repository. They are **not part of the public shared core**
+and are not guaranteed to be stable developer APIs:
 
-They are **not stable public developer APIs**:
-
-- Endpoints, protocol versions, and client credentials can change or be
-  revoked.
-- Some implementations reproduce consumer-client protocols with built-in
-  application credentials and synthetic device registration.
+- Upstream endpoints, protocol versions, and authentication rules may change
+  without notice.
 - Availability and terms of use are controlled by the third-party service,
   not by this project.
 
 Therefore:
 
-- Keep compatibility implementations separate from the public shared core.
-- Treat them as experimental/optional providers with independent feature
-  flags and clear failure reporting.
-- Do not publish embedded protocol keys, signature constants, device IDs, or
-  reverse-engineered implementation details in public docs or release
-  artifacts without review.
-- Do not make compatibility providers the only long-term path.
+- Keep private or unreviewed provider implementations in a separate private
+  repository outside `voice-core`.
+- Gate optional providers behind independent feature flags with clear failure
+  reporting.
+- Do not publish provider-specific credentials, signing constants, device
+  identifiers, or private protocol details in public docs or release artifacts.
+- Do not make optional private providers the only long-term path.
 
 ### Formal providers
 

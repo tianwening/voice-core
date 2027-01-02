@@ -30,18 +30,18 @@ artifacts:
 4. Confirm that a GPL-3.0 client may integrate the chosen artifact under its
    distribution model and that no compatibility-protocol restrictions apply.
 
-## Compatibility Providers
+## Optional / Private Providers
 
-The reverse-engineered/compatibility online provider implementations are
-treated separately from the core:
+Concrete online provider implementations maintained outside this repository are
+treated separately from the public core:
 
-- Do not publish embedded application credentials, protocol signature
-  constants, device-registration logic, or derived private protocol details
-  without a legal and security review.
-- Keep them in a private or optional distribution that is not required to
+- Do not publish provider credentials, signing constants, device-identity
+  logic, or private protocol details in this public repository without a legal
+  and security review.
+- Keep them in a separate private or optional distribution that is not required to
   build the public core.
-- Document clearly that they are not official third-party APIs and that the
-  provider terms may restrict redistribution/use.
+- Document clearly any third-party API terms or redistribution limits before
+  enabling a provider in a public build.
 
 ## Checklist Before Publishing
 

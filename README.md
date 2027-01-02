@@ -55,7 +55,7 @@ Not in scope:
   frameworks.
 - Platform microphone permissions, focus handling, and text insertion policy.
 - Hosting model weights or consumer application releases.
-- Publishing reverse-engineered consumer provider credentials or private
+- Publishing provider credentials, device-identity logic, or private
   protocol implementations in a public repository.
 
 ## Layout
@@ -73,9 +73,9 @@ crates/
   voice-ffi/        # C ABI and JNI bindings
 ```
 
-Compatibility providers for specific consumer input-method endpoints should
-remain separate, private or optional, until their protocol and licensing
-status is reviewed.
+Concrete private or optional online providers remain in a separate private
+repository outside `voice-core` and are never required to build this crate
+workspace.
 
 ## Consumers
 
