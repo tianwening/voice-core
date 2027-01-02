@@ -1,0 +1,15 @@
+[package]
+name = "voice-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "voice_ffi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+voice-api = { path = "../voice-api" }
+voice-text = { path = "../voice-text" }

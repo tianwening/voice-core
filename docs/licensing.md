@@ -47,7 +47,14 @@ treated separately from the public core:
 
 - [x] License selected and root `LICENSE` added.
 - [x] `voice-offline` third-party notices and WeText asset licenses collected.
-- [ ] Model release licenses and notices collected for each model pack.
+- [x] X-ASR model license and notice (`X-ASR-LICENSE`, `X-ASR-NOTICE`)
+  published alongside `voice-artifacts`; additional future model packs must
+  include their own license and notice files before upload.
 - [x] No secrets, device identities, audio, or user data in the migrated source.
-- [ ] Compatibility provider code separated and reviewed.
-- [ ] Consumer lock files reference immutable artifacts and correct notices.
+- [x] Optional/private online provider code separated into a private repository
+  outside `voice-core`.
+- [x] Out-of-process helper boundary (`voice-protocol` / `voice-runtime`) and
+  pure C ABI (`voice-ffi`) keep GPL-3.0 clients decoupled from optional offline
+  runtimes; final legal sign-off for bundling any native binary in a GPL-3.0
+  distribution remains pending.
+- [ ] Consumer lock files updated across all desktop and mobile clients.
